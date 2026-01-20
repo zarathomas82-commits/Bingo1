@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Away Day Bingo</title>
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --secondary-dark: #059669;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --marked-bg: #6366f1;
+            --marked-border: #4f46e5;
+        }
+ 
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+ 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+ 
+        .container {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+ 
+        h1 {
+            color: #1e1b4b;
+            margin: 0 0 5px 0;
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+ 
+        p.subtitle {
+            color: var(--text-light);
+            margin: 0 0 20px 0;
+            font-size: 0.9rem;
+        }
+ 
+        .controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+        }
+ 
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+ 
+        button:active {
+            transform: scale(0.96);
+        }
+ 
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
+        }
+ 
+        .btn-share {
+            background-color: var(--secondary);
+            color: white;
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            justify-content: center;
+            margin-top: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+ 
+        .grid-container {
+            background: white;
+            padding: 12px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+ 
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            aspect-ratio: 1;
+        }
+ 
+        .cell {
+            background: #f8fafc;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+ 
+        .cell span {
+            font-size: 0.75rem; /* Base size */
+            line-height: 1.1;
+            font-weight: 600;
+            color: var(--text-main);
+            word-wrap: break-word;
+        }
+ 
+        /* Responsive font sizing */
+        @media (min-width: 350px) {
+            .cell span { font-size: 0.8rem; }
+        }
+        @media (min-width: 400px) {
+            .cell span { font-size: 0.9rem; }
+        }
+ 
+        .cell.marked {
+            background-color: var(--marked-bg);
+            border-color: var(--marked-border);
+            transform: scale(0.96);
+        }
+ 
+        .cell.marked span {
+            color: white;
+            text-decoration: line-through;
+            opacity: 0.9;
+        }
+ 
+        .bingo-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 10;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+ 
+        .bingo-badge {
+            background-color: #facc15;
+            color: #713f12;
+            font-size: 3rem;
+            font-weight: 900;
+            padding: 10px 40px;
+            border-radius: 50px;
+            border: 4px solid white;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+            transform: rotate(-10deg);
+        }
+ 
+        .notification {
+            margin-top: 10px;
+            color: var(--secondary-dark);
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .notification.show {
+            opacity: 1;
+        }
+ 
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+ 
+<div class="container">
+    <h1>AWAY DAY BINGO</h1>
+    <p class="subtitle">Locked & Loaded (4x4)</p>
+ 
+    <div class="controls">
+        <button class="btn-primary" onclick="initGame()">
+            🔄 New Card
+        </button>
+    </div>
+ 
+    <div class="grid-container">
+        <div id="bingoOverlay" class="bingo-overlay" style="display: none;">
+            <div class="bingo-badge">BINGO!</div>
+        </div>
+        <div id="grid" class="grid">
+            <!-- Cells generated here -->
+        </div>
+    </div>
+ 
+    <button class="btn-share" onclick="shareToWhatsApp()">
+        Share to WhatsApp
+    </button>
+    <div id="notification" class="notification"></div>
+    
+    <p style="margin-top: 20px; color: #94a3b8; font-size: 0.75rem;">
+        Tap squares to mark them off. Get 4 in a row to win!
+    </p>
+</div>
+ 
+<script>
+    const ITEMS = [
+        "Strategic priorities", "Finance update", "Culture", "Values",
+        "Reflections", "Integrations", "Barriers", "AOP",
+        "Pipeline", "Let’s park that", "Quick win", "Low‑hanging fruit",
+        "Bandwidth", "Take this offline", "It’s on the roadmap", "Deep dive"
+    ];
+ 
+    let gridState = []; // Stores indices of ITEMS
+    let markedState = new Array(16).fill(false);
+    let hasBingo = false;
+ 
+    function initGame() {
+        // Shuffle
+        let pool = [...ITEMS];
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        
+        gridState = pool;
+        markedState.fill(false);
+        hasBingo = false;
+        
+        document.getElementById('bingoOverlay').style.display = 'none';
+        renderGrid();
+    }
+ 
+    function renderGrid() {
+        const gridEl = document.getElementById('grid');
+        gridEl.innerHTML = '';
+ 
+        gridState.forEach((text, index) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell' + (markedState[index] ? ' marked' : '');
+            cell.onclick = () => toggleCell(index);
+            
+            const span = document.createElement('span');
+            span.innerText = text;
+            cell.appendChild(span);
+            
+            gridEl.appendChild(cell);
+        });
+    }
+ 
+    function toggleCell(index) {
+        markedState[index] = !markedState[index];
+        renderGrid();
+        checkBingo();
+    }
+ 
+    function checkBingo() {
+        const lines = [
+            // Rows
+            [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
+            // Columns
+            [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15],
+            // Diagonals
+            [0, 5, 10, 15], [3, 6, 9, 12]
+        ];
+ 
+        const isBingo = lines.some(line => line.every(idx => markedState[idx]));
+        
+        if (isBingo && !hasBingo) {
+            hasBingo = true;
+            document.getElementById('bingoOverlay').style.display = 'flex';
+            // Optional vibration on mobile
+            if (navigator.vibrate) navigator.vibrate(200);
+        } else if (!isBingo) {
+            hasBingo = false;
+            document.getElementById('bingoOverlay').style.display = 'none';
+        }
+    }
+ 
+    async function shareToWhatsApp() {
+        let text = "🎯 *Away Day Bingo Update* 🎯\n\n";
+        for (let i = 0; i < 16; i++) {
+            text += markedState[i] ? "✅" : "⬜";
+            if ((i + 1) % 4 === 0) text += "\n";
+        }
+        text += `\n${hasBingo ? "🏆 BINGO!" : "Getting close..."}\n`;
+        text += "Play along!";
+ 
+        // Use Native Share if available (Mobile)
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Away Day Bingo',
+                    text: text
+                });
+                showNotification("Shared!");
+            } catch (err) {
+                console.log('Share cancelled or failed', err);
+            }
+        } else {
+            // Fallback for Desktop / non-supported browsers
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+            showNotification("Opening WhatsApp...");
+        }
+    }
+ 
+    function showNotification(msg) {
+        const el = document.getElementById('notification');
+        el.innerText = msg;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 3000);
+    }
+ 
+    // Start game on load
+    initGame();
+</script>
+</body>
+</html>
